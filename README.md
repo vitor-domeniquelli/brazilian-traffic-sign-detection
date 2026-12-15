@@ -99,7 +99,7 @@ Requires Python 3.11 and the packages in `requirements.txt` (`pip install -r req
 
 - `host/capture_image.py` saves labeled frames from the stream, organized by session and class.
 - `host/live_test.py` runs the operation experiment. Each run is saved to `data/experiments/runs/<class>/runNN/` (with `--pilot`, to `data/experiments/pilot/<class>/runNN/`); the files are listed at the top of the script, together with the keys.
-- `host/link_test.py N` measures the command round trip with the robot stopped, N commands without and N with the video stream, and saves it to `data/experiments/link_test/`. It does not need the detector.
+- `host/link_test.py N` measures the command round trip with the robot stopped, N commands without and N with the video stream, and estimates the offset and drift between the host and ESP32 clocks; it saves to `data/experiments/link_test/` and does not need the detector.
 
 ## Recorded data
 
