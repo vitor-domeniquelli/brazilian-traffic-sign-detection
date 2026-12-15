@@ -13,8 +13,9 @@ Stop rule, applied to the most confident detection with conf >= CONF_MIN:
 Every run records which rule stopped it. Lost frames do not count as misses:
 only frames that arrived and were processed do.
 
-Each run is saved to data/experiments/<class>/runNN/ (pilot runs to
-data/experiments/pilot/<class>/runNN/):
+Each run is saved to data/experiments/runs/<class>/runNN/ (pilot runs to
+data/experiments/pilot/<class>/runNN/). The 60 runs of the first version of the
+paper are in data/experiments/<class>/runNN/ and are not touched.
   frames/<stream index>.jpg  every processed frame as given to the model (flipped, JPEG q95)
   frames.csv                 per processed frame: stream index, timing, top detection, state
   detections.csv             every box with conf >= CONF_LOG, so other thresholds can be applied offline
@@ -38,9 +39,7 @@ The offset between the clocks is estimated before each run from round trips to /
 Usage (from the repository root):
   python host/live_test.py              runs
   python host/live_test.py --pilot      pilot runs (settings not final, saved apart)
-  python host/live_test.py --link-test 200
-                                        command round trips without and with the
-                                        video stream (no runs); saved to data/experiments/link_test/
+The command round-trip test is a separate script: host/link_test.py.
 
 MANUAL state keys:
   i/k/j/l = move | SPACE = stop | a/s/d/f/g/h = target class
@@ -255,38 +254,6 @@ def sync_clock(n=CLOCK_SYNC_N):
     return best  # (min round trip in ms, offset in s) or None
 
 
-def link_test(n):
-    # F5: command round trips with the robot stopped, first without the video
-    # stream and then with it, to separate the link from the load of the stream.
-    out = ROOT / "link_test"
-    out.mkdir(parents=True, exist_ok=True)
-    rows = []
-    for phase in ("no_stream", "stream"):
-        cap = StreamReader(STREAM) if phase == "stream" else None
-        if cap:
-            time.sleep(2.0)
-        print(f"{phase}: {n} commands")
-        for i in range(n):
-            rtt_ms, esp_t_s, _, _ = send_command("stop")
-            rows.append({"phase": phase, "i": i, "ok": rtt_ms is not None,
-                         "rtt_ms": "" if rtt_ms is None else round(rtt_ms, 2),
-                         "frames_received": cap.latest.received if cap and cap.latest else "",
-                         "frames_missing": cap.latest.missing if cap and cap.latest else ""})
-            time.sleep(0.1)
-        if cap:
-            cap.release()
-        rtts = np.array([r["rtt_ms"] for r in rows if r["phase"] == phase and r["ok"]], float)
-        if len(rtts):
-            print(f"  ok {len(rtts)}/{n} | median {np.median(rtts):.1f} ms | "
-                  f"p95 {np.percentile(rtts, 95):.1f} ms | max {rtts.max():.1f} ms")
-    path = out / f"link_test_{datetime.now():%Y%m%d_%H%M%S}.csv"
-    with open(path, "w", newline="") as fp:
-        w = csv.DictWriter(fp, fieldnames=list(rows[0]))
-        w.writeheader()
-        w.writerows(rows)
-    print(f"saved {path}")
-
-
 # ---------------------------- Code version ----------------------------
 
 def code_version():
@@ -312,14 +279,10 @@ def file_sha256(path):
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--pilot", action="store_true", help="pilot runs, saved apart")
-parser.add_argument("--link-test", type=int, metavar="N", help="only the command round-trip test")
 args = parser.parse_args()
 
-if args.link_test:
-    link_test(args.link_test)
-    raise SystemExit
-
-RUN_ROOT = ROOT / "pilot" if args.pilot else ROOT
+EXPERIMENT = "pilot" if args.pilot else "runs"
+RUN_ROOT = ROOT / EXPERIMENT
 VERSION = code_version()
 MODEL_SHA256 = file_sha256(MODEL)
 model = YOLO(MODEL)
@@ -553,6 +516,7 @@ while True:
         with open(folder / "meta.json", "w") as fp:
             json.dump({
                 "run": run_name,
+                "experiment": EXPERIMENT,
                 "pilot": args.pilot,
                 "expected_class": target_class,
                 "stop_mode": stop["mode"],

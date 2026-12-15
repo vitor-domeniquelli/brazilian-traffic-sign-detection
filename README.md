@@ -98,11 +98,12 @@ The motors stop if no command arrives within 900 ms.
 Requires Python 3.11 and the packages in `requirements.txt` (`pip install -r requirements.txt`). Connect the host to `ROBOT-AP` and run the scripts from the repository root.
 
 - `host/capture_image.py` saves labeled frames from the stream, organized by session and class.
-- `host/live_test.py` runs the closed-loop experiment. For each run it saves `video.mp4`, `frames.csv` and `meta.json` to `data/experiments/<class>/runNN/`. The keys are listed at the top of the file.
+- `host/live_test.py` runs the operation experiment. Each run is saved to `data/experiments/runs/<class>/runNN/` (with `--pilot`, to `data/experiments/pilot/<class>/runNN/`); the files are listed at the top of the script, together with the keys.
+- `host/link_test.py N` measures the command round trip with the robot stopped, N commands without and N with the video stream, and saves it to `data/experiments/link_test/`. It does not need the detector.
 
 ## Recorded data
 
-`data/experiments/` holds the 60 runs used in the paper, 10 per sign. Each run has
+`data/experiments/<class>/` holds the 60 runs of the first version of the paper, 10 per sign. Each run has
 
 - `frames.csv`, one row per loop iteration, with stage timings and the detection of that frame
 - `meta.json`, the run summary and settings
