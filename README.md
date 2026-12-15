@@ -95,7 +95,7 @@ The motors stop if no command arrives within 900 ms.
 
 ### Host
 
-Requires Python with `ultralytics`, `opencv-python` and `requests`. Connect the host to `ROBOT-AP` and run the scripts from the repository root.
+Requires Python 3.11 and the packages in `requirements.txt` (`pip install -r requirements.txt`). Connect the host to `ROBOT-AP` and run the scripts from the repository root.
 
 - `host/capture_image.py` saves labeled frames from the stream, organized by session and class.
 - `host/live_test.py` runs the closed-loop experiment. For each run it saves `video.mp4`, `frames.csv` and `meta.json` to `data/experiments/<class>/runNN/`. The keys are listed at the top of the file.

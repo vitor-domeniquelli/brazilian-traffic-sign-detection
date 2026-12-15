@@ -6,8 +6,13 @@ captures taken under the same lighting and background, and the dataset is
 split into train/valid/test by session rather than by individual image.
 
 Keys: a/s/d/f/g/h/j/k = class | z/x/c/v/b = session | SPACE = save | q = quit
+
+Test-only sources (images never used in training, e.g. another print of the signs)
+are captured with their source code as the session: `python capture_image.py ref04`
+starts in ref04 (key n returns to it), and the files are named ref04_<class>_<time>.jpg.
 """
 
+import sys
 import cv2
 from pathlib import Path
 from datetime import datetime
@@ -34,16 +39,19 @@ SESSIONS = {
     ord("v"): "s04",
     ord("b"): "s05",
 }
+SOURCE = sys.argv[1] if len(sys.argv) > 1 else None   # test-only source code, e.g. ref04
+if SOURCE:
+    SESSIONS[ord("n")] = SOURCE
 
 cap = cv2.VideoCapture(STREAM)
 if not cap.isOpened():
     raise SystemExit(f"Could not open stream: {STREAM}")
 
 label = "R-26_frente"
-session = "s01"
+session = SOURCE or "s01"
 saved = {}   # (session, class) -> count
 
-print("a/s/d/f/g/h/j/k = class | z/x/c/v/b = session | SPACE = save | q = quit")
+print("a/s/d/f/g/h/j/k = class | z/x/c/v/b" + ("/n" if SOURCE else "") + " = session | SPACE = save | q = quit")
 
 while True:
     ok, frame = cap.read()

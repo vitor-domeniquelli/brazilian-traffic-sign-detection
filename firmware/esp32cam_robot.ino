@@ -15,6 +15,13 @@
  *   :80/photo       single JPEG frame
  *   :81/stream      MJPEG stream
  *
+ * Timing for the host (live_test.py):
+ *   each stream part carries X-Frame (frame index), X-Timestamp (capture time
+ *   of the frame, fb->timestamp) and X-Sent (time the part was sent), both in
+ *   seconds of the ESP32 clock (esp_timer); /cmd and /light answer with t_us,
+ *   the ESP32 clock in microseconds, and fw, the build of this firmware, so the
+ *   host can estimate the offset between the two clocks.
+ *
  * LEDC channels are assigned explicitly so that the camera clock, the light
  * and the motors each use a separate timer:
  *   channel 0 / timer 0   camera XCLK (reserved by the camera driver)
@@ -104,7 +111,9 @@ static uint32_t lastLightRampTime = 0;
 
 static const char* STREAM_CONTENT_TYPE = "multipart/x-mixed-replace;boundary=frame";
 static const char* STREAM_BOUNDARY     = "\r\n--frame\r\n";
-static const char* STREAM_PART         = "Content-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n";
+static const char* STREAM_PART         = "Content-Type: image/jpeg\r\nContent-Length: %u\r\n"
+                                         "X-Frame: %lu\r\nX-Timestamp: %ld.%06ld\r\nX-Sent: %lld.%06lld\r\n\r\n";
+static const char* FW_BUILD            = __DATE__ " " __TIME__;
 
 /* ------------------------------ Light ------------------------------ */
 
@@ -270,12 +279,13 @@ static bool readParam(httpd_req_t* req, const char* key, char* out, size_t size)
 }
 
 static void sendStatus(httpd_req_t* req) {
-  char body[200];
+  char body[256];
   snprintf(body, sizeof(body),
            "{\"cmd\":\"%s\",\"speed\":%u,\"dutyL\":%u,\"dutyR\":%u,"
-           "\"light\":%u,\"heap\":%u}",
+           "\"light\":%u,\"heap\":%u,\"t_us\":%lld,\"fw\":\"%s\"}",
            currentCommand, speed, dutyL, dutyR,
-           light, (unsigned)ESP.getFreeHeap());
+           light, (unsigned)ESP.getFreeHeap(),
+           (long long)esp_timer_get_time(), FW_BUILD);
   httpd_resp_set_type(req, "application/json");
   httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
   httpd_resp_send(req, body, HTTPD_RESP_USE_STRLEN);
@@ -326,7 +336,8 @@ static esp_err_t photoHandler(httpd_req_t* req) {
 }
 
 static esp_err_t streamHandler(httpd_req_t* req) {
-  char header[64];
+  char header[160];
+  uint32_t frameIndex = 0;   // restarts at 0 on each stream connection
   esp_err_t res = httpd_resp_set_type(req, STREAM_CONTENT_TYPE);
   if (res != ESP_OK) return res;
   httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
@@ -337,7 +348,11 @@ static esp_err_t streamHandler(httpd_req_t* req) {
     if (!fb) { res = ESP_FAIL; break; }
 
     size_t len = fb->len;
-    snprintf(header, sizeof(header), STREAM_PART, (unsigned)len);
+    int64_t sent = esp_timer_get_time();
+    snprintf(header, sizeof(header), STREAM_PART, (unsigned)len,
+             (unsigned long)frameIndex++,
+             (long)fb->timestamp.tv_sec, (long)fb->timestamp.tv_usec,
+             (long long)(sent / 1000000), (long long)(sent % 1000000));
     res = httpd_resp_send_chunk(req, STREAM_BOUNDARY, strlen(STREAM_BOUNDARY));
     if (res == ESP_OK) res = httpd_resp_send_chunk(req, header, strlen(header));
     if (res == ESP_OK) res = httpd_resp_send_chunk(req, (const char*)fb->buf, len);

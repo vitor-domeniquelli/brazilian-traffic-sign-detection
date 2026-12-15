@@ -3,3 +3,6 @@ training/work/
 # Pre-labels to be corrected by hand (uploaded to Roboflow, not versioned)
 analysis/results/reference_prelabels/
 analysis/results/reference_prelabels.zip
+
+# Python cache
+__pycache__/
