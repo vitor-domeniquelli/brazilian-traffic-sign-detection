@@ -25,7 +25,7 @@ An asymmetric link (answer slower than the request, or the reverse) shifts every
 offset by the same amount and cannot be seen by this test.
 
 Saved to data/experiments/link_test/link_test_<date>_<time>.csv and .json
-(settings, code version, firmware build and the clock summary), relative to the
+(settings, firmware build and the clock summary), relative to the
 repository root wherever the script is called from.
 
 Usage (host connected to ROBOT-AP):
@@ -36,7 +36,6 @@ import argparse
 import csv
 import json
 import re
-import subprocess
 import threading
 import time
 from datetime import datetime
@@ -145,17 +144,6 @@ def clock_summary(rows):
     }
 
 
-def code_version():
-    def git(*args):
-        try:
-            return subprocess.run(["git", *args], capture_output=True, text=True,
-                                  timeout=5, cwd=REPO).stdout.strip()
-        except (OSError, subprocess.SubprocessError):
-            return ""
-    return {"commit": git("rev-parse", "HEAD"),
-            "uncommitted_changes": git("status", "--porcelain", "--untracked-files=no") != ""}
-
-
 parser = argparse.ArgumentParser()
 parser.add_argument("n", type=int, help="commands per phase")
 args = parser.parse_args()
@@ -215,13 +203,10 @@ with open(path, "w", newline="") as fp:
     w = csv.DictWriter(fp, fieldnames=list(rows[0]))
     w.writeheader()
     w.writerows(rows)
-version = code_version()
 with open(OUT / f"link_test_{stamp}.json", "w") as fp:
     json.dump({"datetime": datetime.now().isoformat(timespec="seconds"),
                "n_per_phase": args.n, "interval_s": INTERVAL_S, "warmup_s": WARMUP_S,
                "timeout_s": 1.0, "rtt_quantile": RTT_QUANTILE, "window": WINDOW,
                "firmware_build": firmware_build,
-               "code_commit": version["commit"],
-               "code_uncommitted_changes": version["uncommitted_changes"],
                "stream_errors": stream_errors, "clock": clock}, fp, indent=2)
 print(f"saved {path}")

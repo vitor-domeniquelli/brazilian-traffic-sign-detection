@@ -24,7 +24,7 @@ paper are in data/experiments/<class>/runNN/ and are not touched.
   detections.csv             every box with conf >= CONF_LOG, so other thresholds can be applied offline
   commands.csv               every command sent: round trip and ESP32 clock in the answer
   video.mp4                  annotated frames, for viewing only
-  meta.json                  settings, code version, model hash, clock offset and run summary
+  meta.json                  settings, model hash, clock offset and run summary
 
 Timing (needs the firmware that sends X-Frame / X-Timestamp / X-Sent and t_us):
   frame_age_ms      capture on the ESP32 -> frame fully received by the host (clock offset applied)
@@ -56,7 +56,6 @@ import csv
 import hashlib
 import json
 import queue
-import subprocess
 import threading
 import time
 from dataclasses import dataclass
@@ -263,19 +262,6 @@ def sync_clock(n=CLOCK_SYNC_N):
     return best  # (min round trip in ms, offset in s) or None
 
 
-# ---------------------------- Code version ----------------------------
-
-def code_version():
-    def git(*args):
-        try:
-            return subprocess.run(["git", *args], capture_output=True, text=True,
-                                  timeout=5).stdout.strip()
-        except (OSError, subprocess.SubprocessError):
-            return ""
-    return {"commit": git("rev-parse", "HEAD"),
-            "uncommitted_changes": git("status", "--porcelain", "--untracked-files=no") != ""}
-
-
 def file_sha256(path):
     h = hashlib.sha256()
     with open(path, "rb") as fp:
@@ -292,7 +278,6 @@ args = parser.parse_args()
 
 EXPERIMENT = "pilot" if args.pilot else "runs"
 RUN_ROOT = ROOT / EXPERIMENT
-VERSION = code_version()
 MODEL_SHA256 = file_sha256(MODEL)
 model = YOLO(MODEL)
 cap = StreamReader(STREAM)
@@ -547,8 +532,6 @@ while True:
                 "stream_reconnects": reconnects_at_end - reconnects_at_start,
                 "clock_min_rtt_ms": round(clock[0], 2) if clock else None,
                 "clock_offset_s": clock[1] if clock else None,
-                "code_commit": VERSION["commit"],
-                "code_uncommitted_changes": VERSION["uncommitted_changes"],
                 "firmware_build": firmware_build,
                 "model": MODEL,
                 "model_sha256": MODEL_SHA256,
