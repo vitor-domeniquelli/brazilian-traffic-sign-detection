@@ -10,8 +10,8 @@ A four-wheel robot with an ESP32-CAM streams video over Wi-Fi to an external hos
 |---|---|
 | `firmware/` | ESP32-CAM firmware (video stream, Wi-Fi access point and motor control) |
 | `host/` | Scripts that run on the inference host, for image capture and closed-loop runs |
-| `training/` | Training notebooks (Google Colab) and the results of each training run |
-| `analysis/` | Notebook that reproduces the operation results and the inference cost comparison |
+| `training/` | Training notebooks and the results of each training run |
+| `analysis/` | Notebooks that reproduce the operation results and the inference cost comparison |
 | `models/` | Trained weights |
 | `data/` | Reference sign images, robot runs and reference video |
 
@@ -47,14 +47,14 @@ Downloading requires a Roboflow API key, which any free account provides. The no
 
 ## Reproducing the results
 
-The notebooks run on Google Colab with a GPU runtime. The analysis notebooks also run locally (VS Code or Jupyter) from the repository root.
+The YOLO training notebooks of the first version (`train_yolo11n`, `train_yolov8n`) run on Google Colab with a GPU runtime. The other notebooks run locally (VS Code or Jupyter) from the repository root; `training/baseline_hough_cnn.ipynb` and `analysis/inference_cost.ipynb` run on the host laptop.
 
 | Result in the paper | Source |
 |---|---|
 | Training of YOLO11n and YOLOv8n (Table II) | `training/train_yolo11n.ipynb`, `training/train_yolov8n.ipynb` |
 | Test set metrics and confusion matrix (Table III, Fig. 9) | `training/results/` |
 | Hough baseline | `training/baseline_hough_cnn.ipynb` |
-| Inference cost on the robot camera frames (S5, 640×480) and the reference video (1280×720) (Table IV) | `analysis/inference_cost.ipynb`, run once per host |
+| Inference cost on the robot camera frames (S5, 640×480) and the reference video (1280×720) (Table IV) | `analysis/inference_cost.ipynb`, run on the host laptop |
 | Loop latency in operation (Table V) | `analysis/robot_runs.ipynb`, section 1 |
 | Detections in operation (Table VI) | `analysis/robot_runs.ipynb`, section 2 |
 | Bounding box widths (Fig. 10) | `analysis/robot_runs.ipynb`, section 3 |
@@ -62,7 +62,7 @@ The notebooks run on Google Colab with a GPU runtime. The analysis notebooks als
 
 `training/results/` holds, for each detector, the training run (`A_v11n`, `A_v8n`), the evaluation on the test set (`A_val_test`) and the `data.yaml` that identifies the dataset version.
 
-Inference times measured on a GPU vary slightly between runs, so `analysis/inference_cost.ipynb` gives values close to, but not identical to, those in Table IV.
+Inference times vary slightly between runs, so `analysis/inference_cost.ipynb` gives values close to, but not identical to, those in Table IV.
 
 ## Running the robot
 
