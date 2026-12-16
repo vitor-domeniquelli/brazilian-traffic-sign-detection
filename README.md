@@ -40,8 +40,8 @@ Downloading requires a Roboflow API key, which any free account provides. The no
 
 | File | Description |
 |---|---|
-| `models/yolov11n.pt` | YOLO11n, used in the robot runs |
-| `models/yolov8n.pt` | YOLOv8n, trained with the same configuration for comparison |
+| `models/yolov11n.pt` | YOLO11n used in the robot runs: run `yolo11n_testS5_valS4_seed2` of `training/train_yolo.ipynb` (dataset v4, training S1–S3, validation S4, test S5), the seed with the highest mAP@0.5:0.95 on S4; confidence threshold 0.71 |
+| `models/yolov8n.pt` | YOLOv8n trained with the same configuration for comparison: run `yolov8n_testS5_valS4_seed1`, chosen by the same rule; confidence threshold 0.68 |
 | `models/mlp.keras` | MLP classifier of the Hough baseline |
 | `models/cnn.keras` | CNN classifier of the Hough baseline |
 

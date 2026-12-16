@@ -77,7 +77,7 @@ STREAM   = f"http://{ROBOT_IP}:81/stream"
 CMD_URL  = f"http://{ROBOT_IP}/cmd"
 
 MODEL    = "models/yolov11n.pt"
-CONF_MIN = 0.70           # decision threshold
+CONF_MIN = 0.71           # decision threshold: lowest with mean precision >= 0.995 on the validation session (S4)
 CONF_LOG = 0.10           # boxes logged in detections.csv
 
 N_SEEN    = 3          # processed frames with the sign before a stop is possible (set in the pilot)
