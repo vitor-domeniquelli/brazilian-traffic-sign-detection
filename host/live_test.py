@@ -17,6 +17,9 @@ Each run is saved to data/experiments/runs/<class>/runNN/ (pilot runs to
 data/experiments/pilot/<class>/runNN/). The 60 runs of the first version of the
 paper are in data/experiments/<class>/runNN/ and are not touched.
   frames/<stream index>.jpg  every processed frame as given to the model (flipped, JPEG q95)
+  frames_raw/<n>.jpg         every frame received during the run, as the ESP32 sent it
+                             (original JPEG bytes, not flipped), n = order of arrival
+  received.csv               per received frame: n, stream index, arrival and ESP32 times
   frames.csv                 per processed frame: stream index, timing, top detection, state
   detections.csv             every box with conf >= CONF_LOG, so other thresholds can be applied offline
   commands.csv               every command sent: round trip and ESP32 clock in the answer
@@ -81,7 +84,7 @@ N_SEEN    = 3          # processed frames with the sign before a stop is possibl
 N_LOST    = 3          # consecutive processed frames without the sign that stop the robot (set in the pilot)
 STALL_MS  = 1000       # stop if no new frame arrives for this long
 
-SPEED          = 180
+SPEED          = 200
 RUN_TIMEOUT_S  = 10       # a run without a decision ends here
 RESEND_MS      = 300      # the firmware stops the motors after 900 ms without a command
 FLIP           = True     # the firmware mirrors the image; flipping restores the sign orientation
@@ -122,6 +125,8 @@ FRAME_COLUMNS = [
 ]
 DETECTION_COLUMNS = ["frame_id", "stream_index", "class", "confidence", "x1", "y1", "x2", "y2"]
 COMMAND_COLUMNS = ["t_rel_s", "dir", "ok", "rtt_ms", "esp_t_s", "offset_s"]
+RAW_COLUMNS = ["n", "stream_index", "reconnects", "t_arrival_rel_s",
+               "esp_capture_s", "esp_sent_s", "jpeg_bytes"]
 
 
 def same_class(a, b):
@@ -155,6 +160,7 @@ class StreamReader:
         self.url = url
         self.resp = self._connect()       # fails here if the robot cannot be reached
         self.latest = None
+        self.sink = None                  # called with every frame received, if set
         self.last_error = None
         self.running = True
         threading.Thread(target=self._loop, daemon=True).start()
@@ -198,6 +204,9 @@ class StreamReader:
                     self.latest = Frame(index, float(headers.get("x-timestamp", "nan")),
                                         float(headers.get("x-sent", "nan")), t_arrival,
                                         data, received, missing, reconnects)
+                    sink = self.sink
+                    if sink is not None:
+                        sink(self.latest)
             except Exception as e:      # connection closed, broken or timed out: reopen it
                 if not self.running:
                     break
@@ -307,7 +316,7 @@ target_class = "R-25a_esquerda"
 state = "MANUAL"
 
 folder = run_name = video = None
-frame_rows, det_rows, cmd_rows = [], [], []
+frame_rows, det_rows, cmd_rows, raw_rows = [], [], [], []
 frame_id = 0
 t_start = 0.0
 t_prev_start = None
@@ -412,6 +421,7 @@ while True:
     if state == "STOPPED" and t_run_end is None:
         # Stop at once instead of waiting up to 900 ms for the firmware failsafe
         t_run_end = now
+        cap.sink = None                   # frames_raw ends with the stop
         received_at_end, missing_at_end, reconnects_at_end = frm.received, frm.missing, frm.reconnects
         t_command_ms, esp_t_s, _, _ = send_command("stop", cmd_rows, t_start)
         stop["esp_command_s"] = esp_t_s
@@ -500,7 +510,8 @@ while True:
 
         for name, rows, cols in (("frames.csv", frame_rows, FRAME_COLUMNS),
                                  ("detections.csv", det_rows, DETECTION_COLUMNS),
-                                 ("commands.csv", cmd_rows, COMMAND_COLUMNS)):
+                                 ("commands.csv", cmd_rows, COMMAND_COLUMNS),
+                                 ("received.csv", raw_rows, RAW_COLUMNS)):
             with open(folder / name, "w", newline="") as fp:
                 w = csv.DictWriter(fp, fieldnames=cols)
                 w.writeheader()
@@ -588,13 +599,13 @@ while True:
             run_name = f"run{n:02d}"
             folder = base / run_name
             (folder / "frames").mkdir(parents=True)
+            (folder / "frames_raw").mkdir()
             height, width = view.shape[:2] if view is not None else (480, 640)
             video = cv2.VideoWriter(str(folder / "video.mp4"),
                                     cv2.VideoWriter_fourcc(*"mp4v"),
                                     VIDEO_FPS, (width, height))
-            frame_rows, det_rows, cmd_rows = [], [], []
+            frame_rows, det_rows, cmd_rows, raw_rows = [], [], [], []
             frame_id = 0
-            received_at_start, missing_at_start, reconnects_at_start = frm.received, frm.missing, frm.reconnects
             run_datetime = datetime.now().isoformat(timespec="seconds")
             t_start = time.perf_counter()
             last_send = 0.0
@@ -603,12 +614,40 @@ while True:
             seen_classes = []
             t_last_new = t_start
             t_run_end = None
+
+            # The run starts with the newest frame now; the stream counters are
+            # taken here, after the clock sync, so frames received during the
+            # sync are not counted as part of the run
+            first_frame = cap.latest
+            received_at_start = first_frame.received - 1
+            missing_at_start, reconnects_at_start = first_frame.missing, first_frame.reconnects
+            raw_lock, raw_saved = threading.Lock(), set()
+
+            def save_raw(f, out=folder / "frames_raw", rows=raw_rows, t0=t_start,
+                         first=received_at_start):
+                # Runs in the stream thread: keeps the original bytes, writing is queued
+                n = f.received - first - 1
+                with raw_lock:
+                    if n in raw_saved:
+                        return
+                    raw_saved.add(n)
+                rows.append({"n": n, "stream_index": f.index, "reconnects": f.reconnects,
+                             "t_arrival_rel_s": round(f.t_arrival - t0, 4),
+                             "esp_capture_s": f.esp_capture_s, "esp_sent_s": f.esp_sent_s,
+                             "jpeg_bytes": len(f.jpeg)})
+                jobs.put(lambda path=out / f"{n:06d}.jpg", data=f.jpeg: path.write_bytes(data))
+
+            cap.sink = save_raw
+            save_raw(first_frame)
+            if cap.latest is not first_frame:     # arrived while the sink was being set
+                save_raw(cap.latest)
             state = "SEARCHING"
             print(f"START {target_class} / {run_name} | clock offset from "
                   f"{clock[0]:.1f} ms round trip")
 
 # ------------------------------ Shutdown ------------------------------
 
+cap.sink = None
 send_command("stop")
 if video is not None:
     jobs.put(lambda v=video: v.release())
