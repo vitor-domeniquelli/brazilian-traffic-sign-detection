@@ -47,21 +47,22 @@ Downloading requires a Roboflow API key, which any free account provides. The no
 
 ## Reproducing the results
 
-The notebooks run on Google Colab with a GPU runtime. The analysis notebook also runs locally from the repository root.
+The notebooks run on Google Colab with a GPU runtime. The analysis notebooks also run locally (VS Code or Jupyter) from the repository root.
 
 | Result in the paper | Source |
 |---|---|
 | Training of YOLO11n and YOLOv8n (Table II) | `training/train_yolo11n.ipynb`, `training/train_yolov8n.ipynb` |
 | Test set metrics and confusion matrix (Table III, Fig. 9) | `training/results/` |
 | Hough baseline | `training/baseline_hough_cnn.ipynb` |
-| Inference cost on the reference video (Table IV) | `analysis/results_analysis.ipynb`, section 3 |
-| Loop latency in operation (Table V) | `analysis/results_analysis.ipynb`, section 2.1 |
-| Detections in operation (Table VI) | `analysis/results_analysis.ipynb`, section 2.2 |
-| Bounding box widths (Fig. 10) | `analysis/results_analysis.ipynb`, section 2.3 |
+| Inference cost on the robot camera frames (S5, 640×480) and the reference video (1280×720) (Table IV) | `analysis/inference_cost.ipynb`, run once per host |
+| Loop latency in operation (Table V) | `analysis/robot_runs.ipynb`, section 1 |
+| Detections in operation (Table VI) | `analysis/robot_runs.ipynb`, section 2 |
+| Bounding box widths (Fig. 10) | `analysis/robot_runs.ipynb`, section 3 |
+| Pre-labels of the reference video (for precision and recall) | `analysis/reference_prelabels.ipynb` |
 
 `training/results/` holds, for each detector, the training run (`A_v11n`, `A_v8n`), the evaluation on the test set (`A_val_test`) and the `data.yaml` that identifies the dataset version.
 
-Inference times measured on a GPU vary slightly between runs, so section 3 of the analysis notebook gives values close to, but not identical to, those in Table IV.
+Inference times measured on a GPU vary slightly between runs, so `analysis/inference_cost.ipynb` gives values close to, but not identical to, those in Table IV.
 
 ## Running the robot
 
