@@ -1,0 +1,14 @@
+frame_id,stream_index,class,confidence,x1,y1,x2,y2
+1,2474,R-4a_proibido-esquerda,0.9866,385,217,420,251
+2,2475,R-4a_proibido-esquerda,0.9861,385,217,420,251
+3,2476,R-4a_proibido-esquerda,0.9868,385,217,419,251
+4,2477,R-4a_proibido-esquerda,0.9854,385,217,420,253
+5,2478,R-4a_proibido-esquerda,0.9857,386,218,421,253
+6,2479,R-4a_proibido-esquerda,0.9752,393,213,429,250
+7,2480,R-4a_proibido-esquerda,0.9858,404,209,446,251
+8,2481,R-4a_proibido-esquerda,0.9851,418,205,464,251
+9,2482,R-4a_proibido-esquerda,0.9566,432,199,484,251
+10,2483,R-4a_proibido-esquerda,0.9544,451,188,512,248
+11,2484,R-4a_proibido-esquerda,0.9594,479,179,549,248
+12,2485,R-4a_proibido-esquerda,0.9696,517,161,609,249
+13,2486,R-25a_esquerda,0.6724,590,128,639,244

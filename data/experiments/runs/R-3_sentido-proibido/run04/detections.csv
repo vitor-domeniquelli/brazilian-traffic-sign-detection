@@ -1,0 +1,15 @@
+frame_id,stream_index,class,confidence,x1,y1,x2,y2
+1,655,R-3_sentido-proibido,0.992,374,220,409,256
+2,656,R-3_sentido-proibido,0.9884,373,219,409,256
+3,657,R-3_sentido-proibido,0.9869,373,219,409,256
+4,658,R-3_sentido-proibido,0.989,374,220,409,256
+5,659,R-3_sentido-proibido,0.9941,373,220,408,257
+6,660,R-3_sentido-proibido,0.9838,377,215,414,253
+7,661,R-3_sentido-proibido,0.9873,384,214,424,256
+8,662,R-3_sentido-proibido,0.995,394,209,437,255
+9,663,R-3_sentido-proibido,0.9886,405,204,453,254
+10,664,R-3_sentido-proibido,0.9551,416,198,471,253
+11,665,R-3_sentido-proibido,0.9579,433,189,496,254
+12,666,R-3_sentido-proibido,0.9632,463,172,544,254
+13,667,R-3_sentido-proibido,0.9632,499,153,599,252
+14,668,R-3_sentido-proibido,0.9636,553,121,639,246

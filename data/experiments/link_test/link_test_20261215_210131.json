@@ -1,0 +1,65 @@
+{
+  "datetime": "2026-12-15T21:02:55",
+  "n_per_phase": 200,
+  "interval_s": 0.1,
+  "warmup_s": 2.0,
+  "timeout_s": 1.0,
+  "rtt_quantile": 0.25,
+  "window": 20,
+  "firmware_build": "Dec 15 2026 20:28:45",
+  "code_commit": "80448f18b8ce46bdf4145f8c6f38e23cae7b65f9",
+  "code_uncommitted_changes": false,
+  "stream_errors": {
+    "stream": null
+  },
+  "clock": {
+    "all": {
+      "n_commands": 400,
+      "offset_min_rtt_s": 25.33943,
+      "min_rtt_ms": 55.04,
+      "drift_us_per_s": -19.89,
+      "drift_se_us_per_s": 9.42,
+      "drift_fit_n": 100,
+      "drift_fit_residual_sd_us": 1951.2,
+      "duration_s": 82.9,
+      "start_offset_s": 25.339884,
+      "start_offset_rtt_ms": 61.9,
+      "end_offset_s": 25.338677,
+      "end_offset_rtt_ms": 58.74,
+      "end_minus_start_ms": -1.207,
+      "run_error_ms": 0.199
+    },
+    "no_stream": {
+      "n_commands": 200,
+      "offset_min_rtt_s": 25.339341,
+      "min_rtt_ms": 57.45,
+      "drift_us_per_s": -10.12,
+      "drift_se_us_per_s": 22.15,
+      "drift_fit_n": 50,
+      "drift_fit_residual_sd_us": 1878.1,
+      "duration_s": 45.0,
+      "start_offset_s": 25.339884,
+      "start_offset_rtt_ms": 61.9,
+      "end_offset_s": 25.341001,
+      "end_offset_rtt_ms": 61.61,
+      "end_minus_start_ms": 1.117,
+      "run_error_ms": 0.101
+    },
+    "stream": {
+      "n_commands": 200,
+      "offset_min_rtt_s": 25.33943,
+      "min_rtt_ms": 55.04,
+      "drift_us_per_s": -0.86,
+      "drift_se_us_per_s": 29.2,
+      "drift_fit_n": 50,
+      "drift_fit_residual_sd_us": 1948.3,
+      "duration_s": 35.3,
+      "start_offset_s": 25.339274,
+      "start_offset_rtt_ms": 57.49,
+      "end_offset_s": 25.338677,
+      "end_offset_rtt_ms": 58.74,
+      "end_minus_start_ms": -0.597,
+      "run_error_ms": 0.009
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "datetime": "2026-12-15T20:15:21",
+  "n_per_phase": 200,
+  "interval_s": 0.1,
+  "warmup_s": 2.0,
+  "timeout_s": 1.0,
+  "rtt_quantile": 0.25,
+  "window": 20,
+  "firmware_build": null,
+  "code_commit": "80448f18b8ce46bdf4145f8c6f38e23cae7b65f9",
+  "code_uncommitted_changes": false,
+  "stream_errors": {
+    "stream": null
+  },
+  "clock": {}
+}
