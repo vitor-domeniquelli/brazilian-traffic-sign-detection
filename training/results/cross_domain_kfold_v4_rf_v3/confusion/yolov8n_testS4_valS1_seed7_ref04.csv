@@ -1,0 +1,8 @@
+predicted,R-25a_esquerda,R-25b_direita,R-26_frente,R-3_sentido-proibido,R-4a_proibido-esquerda,R-4b_proibido-direita,background
+R-25a_esquerda,4,0,0,0,0,0,0
+R-25b_direita,0,8,0,0,0,0,0
+R-26_frente,0,0,14,0,0,0,0
+R-3_sentido-proibido,0,0,0,1,0,0,0
+R-4a_proibido-esquerda,0,0,0,0,4,0,0
+R-4b_proibido-direita,0,0,0,0,0,6,0
+background,19,15,7,20,18,17,0
