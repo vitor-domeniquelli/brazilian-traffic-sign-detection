@@ -1,5 +1,9 @@
-# Host scripts (host/live_test.py, host/capture_image.py), Python 3.11.
+# Host laptop (Python 3.11): host scripts (host/live_test.py, host/capture_image.py, host/link_test.py)
+# and the notebooks that run on the CPU (analysis/*.ipynb, training/classical_pipeline.ipynb).
 # Versions used on the host that ran the experiment; torch is the CPU build.
+#
+# The GPU notebooks (training/train_yolo.ipynb, training/external_sets.ipynb) ran on another machine with
+# Python 3.12.3, torch 2.15.0+cu132 and ultralytics 8.4.233 (CUDA build of torch from pytorch.org).
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.15.0
 torchvision==0.29.2
@@ -7,3 +11,12 @@ ultralytics==8.4.201
 opencv-python==4.10.0.84
 numpy==2.4.6
 requests==2.34.2
+# Notebooks
+tensorflow==2.21.0
+scikit-learn==1.9.1
+pandas==3.1.2
+matplotlib==3.11.2
+scipy==1.17.1
+PyYAML==6.0.5
+roboflow==1.7.5
+ipykernel==7.4.0

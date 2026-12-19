@@ -5,3 +5,7 @@ analysis/work/
 
 # Python cache
 __pycache__/
+
+# Pre-labels of the robot runs (analysis/reference_prelabels.ipynb) and duplicates left by browser downloads
+analysis/results/run_prelabels.zip
+*(1).*

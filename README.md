@@ -1,19 +1,21 @@
 # Brazilian Traffic Sign Detection on a Low-Cost Mobile Robot
 
-Code and data for the paper *Can You See the Signs? Cross-Environment Brazilian Traffic Sign Detection with YOLO on a Low-Cost Mobile Robot*.
+Code and data for the paper *Can You See the Signs? Cross-Environment Indoor Detection of Brazilian Traffic Signs with YOLO on a Low-Cost Mobile Robot*.
 
-A four-wheel robot with an ESP32-CAM streams video over Wi-Fi to an external host. The host runs a YOLO detector on each frame and sends motion commands back to the robot. The repository contains the robot firmware, the host scripts, the training and analysis notebooks, the trained models and the data recorded in 60 runs of the robot.
+A four-wheel robot with an ESP32-CAM streams video over Wi-Fi to an external host. The host runs a YOLO detector on each frame and sends motion commands back to the robot. The repository contains the robot firmware, the host scripts, the training and analysis notebooks with their results, the trained models and the data recorded in the 60 runs of the robot.
+
+This is the version of the revised paper (second submission). The version of the first submission is tagged `v1-submission`; its material (single-split trainings, first runs of the robot, annotated videos) was removed from the current tree and remains in the history.
 
 ## Repository structure
 
 | Folder | Contents |
 |---|---|
 | `firmware/` | ESP32-CAM firmware (video stream, Wi-Fi access point and motor control) |
-| `host/` | Scripts that run on the inference host, for image capture and closed-loop runs |
-| `training/` | Training notebooks and the results of each training run |
-| `analysis/` | Notebooks that reproduce the operation results and the inference cost comparison |
+| `host/` | Scripts that run on the inference host: image capture, robot runs and the command round-trip test |
+| `training/` | Training and evaluation notebooks, and the results of every training in `training/results/` |
+| `analysis/` | Notebooks that reproduce the results on the held-out sessions, the inference cost and the robot runs; tables and figures in `analysis/results/` |
 | `models/` | Trained weights |
-| `data/` | Reference sign images, robot runs and reference video |
+| `data/` | Reference sign images, reference video, robot runs and round-trip tests |
 
 ## Signs
 
@@ -28,41 +30,45 @@ A four-wheel robot with an ESP32-CAM streams video over Wi-Fi to an external hos
 
 Class labels keep the Portuguese names used in the dataset and in the recorded data.
 
-## Dataset
+## Datasets
 
-The dataset has 1,232 images captured by the robot's ESP32-CAM in five sessions, each in a different environment. Sessions 1 to 3 are used for training, session 4 for validation and session 5 for testing. It is hosted on Roboflow Universe under the CC BY 4.0 license and is downloaded by the notebooks through the Roboflow API.
+All datasets are hosted on Roboflow Universe and are downloaded by the notebooks through the Roboflow API. The notebooks download the data with the Roboflow API key written in their setup cell.
 
-https://universe.roboflow.com/vitor-chagas/robocar-dataset-c (version 2)
+| Dataset | Roboflow project (version) | Used for |
+|---|---|---|
+| Robot-captured dataset: 1,232 images taken by the robot's ESP32-CAM in five sessions (S1 to S5), each in a different environment, CC BY 4.0 | [`robocar-dataset-c`](https://universe.roboflow.com/vitor-chagas/robocar-dataset-c) (version 4) | Training and evaluation on the held-out sessions |
+| External test images: five sources (`ref01` to `ref05`) that differ from S1–S5 in camera and/or printed signs, described in `training/sources.csv` | `brazilian-traffic-sign` (version 3) | Evaluation outside the training conditions |
+| Frames received in the 60 robot runs, labeled by hand | `btsd-robot-runs` (version 1) | Recall in operation |
 
-Downloading requires a Roboflow API key, which any free account provides. The notebooks ask for the key when they run.
+The images of the robot-captured dataset are split by session, not at random: in each training one session is the test set, another the validation set and the remaining three the training set. `training/results/kfold_v4/sessions.csv` maps every image to its session.
 
 ## Models
 
 | File | Description |
 |---|---|
-| `models/yolov11n.pt` | YOLO11n used in the robot runs: run `yolo11n_testS5_valS4_seed2` of `training/train_yolo.ipynb` (dataset v4, training S1–S3, validation S4, test S5), the seed with the highest mAP@0.5:0.95 on S4; confidence threshold 0.71 |
-| `models/yolov8n.pt` | YOLOv8n trained with the same configuration for comparison: run `yolov8n_testS5_valS4_seed1`, chosen by the same rule; confidence threshold 0.68 |
-| `models/mlp.keras` | MLP classifier of the Hough baseline |
-| `models/cnn.keras` | CNN classifier of the Hough baseline |
+| `models/yolov11n.pt` | YOLO11n used in the robot runs: run `yolo11n_testS5_valS4_seed2` of `training/train_yolo.ipynb` (training S1–S3, validation S4, test S5), the seed with the highest mAP@0.5:0.95 on S4 among the 10 seeds of this assignment; confidence threshold 0.71 |
+| `models/yolov8n.pt` | YOLOv8n with the same configuration, run `yolov8n_testS5_valS4_seed1`, used only in the inference cost comparison (Table V), where the weights do not affect the time per frame; confidence threshold 0.68 (precision rule of Section IV-D, rounded up) |
+| `models/mlp.keras` | MLP classifier of the classical pipeline (Hough + MLP) |
+| `models/cnn.keras` | CNN classifier of the classical pipeline (Hough + CNN) |
+
+Confidence threshold of each detector: the lowest at which the mean precision over the six classes on the validation session (S4) is at least 0.995, at that threshold and every higher one, rounded up to two decimals (section 5 of `training/external_sets.ipynb`).
 
 ## Reproducing the results
 
-The YOLO training notebooks of the first version (`train_yolo11n`, `train_yolov8n`) run on Google Colab with a GPU runtime. The other notebooks run locally (VS Code or Jupyter) from the repository root; `training/baseline_hough_cnn.ipynb` and `analysis/inference_cost.ipynb` run on the host laptop.
+Run the notebooks in VS Code or Jupyter. `training/train_yolo.ipynb` and `training/external_sets.ipynb` run from `training/` (their working folders are `training/results/` and `training/work/`); the other notebooks move to the repository root. Cells whose output goes into the paper are marked **→ Article**. Every notebook is saved with the outputs of the run that produced the paper.
 
-| Result in the paper | Source |
-|---|---|
-| Training of YOLO11n and YOLOv8n (Table II) | `training/train_yolo11n.ipynb`, `training/train_yolov8n.ipynb` |
-| Test set metrics and confusion matrix (Table III, Fig. 9) | `training/results/` |
-| Hough baseline | `training/baseline_hough_cnn.ipynb` |
-| Inference cost on the robot camera frames (S5, 640×480) and the reference video (1280×720) (Table IV) | `analysis/inference_cost.ipynb`, run on the host laptop |
-| Loop latency in operation (Table V) | `analysis/robot_runs.ipynb`, section 1 |
-| Detections in operation (Table VI) | `analysis/robot_runs.ipynb`, section 2 |
-| Bounding box widths (Fig. 10) | `analysis/robot_runs.ipynb`, section 3 |
-| Pre-labels of the reference video (for precision and recall) | `analysis/reference_prelabels.ipynb` |
+| Result in the paper | Source | Where it runs |
+|---|---|---|
+| 400 trainings: 2 detectors × 5 test sessions × 4 validation sessions × 10 seeds, with the hyperparameters of Table III | `training/train_yolo.ipynb` → `training/results/kfold_v4/` | GPU (NVIDIA RTX 5060, or Google Colab) |
+| Distribution of the metrics over the trainings (Fig. 7), paired comparison of the detectors, per-class performance (Table IV), confusion matrices and learning curves of the assignment of the robot (Fig. 8) (Section IV-A) | `analysis/held_out_sessions.ipynb`, figures in `analysis/results/figures/` | Any machine, CPU; reads only `training/results/kfold_v4/` |
+| Evaluation of the 400 trainings on the external test images, distribution of recall and mAP@0.5:0.95 per source (Fig. 9) | `training/external_sets.ipynb`, sections 1–4 → `training/results/cross_domain_kfold_v4_rf_v3/evaluation.csv` and `confusion/`; Fig. 9 by its last cell → `training/results/cross_domain_kfold_v4_rf_v3/external_distribution.png`, from the saved results only | GPU, on the machine of the trainings (needs their weights in `training/work/`) |
+| Operating threshold of the robot (0.71) and its sensitivity to the precision target (Section IV-D) | `training/external_sets.ipynb`, section 5 → `training/results/cross_domain_kfold_v4_rf_v3/curves_testS5_valS4.csv.gz` | Reads the saved curves; recomputing them needs the weights and folds of `train_yolo.ipynb` |
+| Classical pipeline: synthetic dataset and classifiers (Section III-D) | `training/classical_pipeline.ipynb` | CPU |
+| Inference cost on the reference video (Table V) | `analysis/inference_cost.ipynb` → `analysis/results/inference_cost_<host>.csv`, annotated videos in `analysis/results/videos/` | Host laptop, plugged in, maximum-performance power mode |
+| Settings of the runs, loop period and round-trip test (Table VII), detections in operation from the logs, recall, false detections and results by run on the hand-labeled frames (Table VI), bounding box widths (Fig. 10) (Section IV-D) | `analysis/robot_runs.ipynb` | Any machine, CPU |
+| Pre-labels of the reference video and of the frames of the runs, to be corrected by hand | `analysis/reference_prelabels.ipynb` | CPU |
 
-`training/results/` holds, for each detector, the training run (`A_v11n`, `A_v8n`), the evaluation on the test set (`A_val_test`) and the `data.yaml` that identifies the dataset version.
-
-Inference times vary slightly between runs, so `analysis/inference_cost.ipynb` gives values close to, but not identical to, those in Table IV.
+Inference times vary slightly between executions, so rerunning `analysis/inference_cost.ipynb` gives values close to, but not identical to, those in Table V.
 
 ## Running the robot
 
@@ -92,67 +98,44 @@ Built with the Arduino IDE and the arduino-esp32 core 3.3.10, board "ESP32 Dev M
 | `http://192.168.4.1/photo` | Single JPEG frame |
 | `http://192.168.4.1:81/stream` | MJPEG stream, 640 × 480 |
 
-The motors stop if no command arrives within 900 ms.
+The motors stop if no command arrives within 900 ms. Each part of the stream carries the frame index and its capture and sending times on the board clock (`X-Frame`, `X-Timestamp`, `X-Sent`), and `/cmd` and `/light` answer with the board clock, so the host can estimate the offset between the two clocks.
 
 ### Host
 
 Requires Python 3.11 and the packages in `requirements.txt` (`pip install -r requirements.txt`). Connect the host to `ROBOT-AP` and run the scripts from the repository root.
 
 - `host/capture_image.py` saves labeled frames from the stream, organized by session and class.
-- `host/live_test.py` runs the operation experiment. Each run is saved to `data/experiments/runs/<class>/runNN/` (with `--pilot`, to `data/experiments/pilot/<class>/runNN/`); the files are listed at the top of the script, together with the keys.
-- `host/link_test.py N` measures the command round trip with the robot stopped, N commands without and N with the video stream, and estimates the offset and drift between the host and ESP32 clocks; it saves to `data/experiments/link_test/` and does not need the detector.
+- `host/live_test.py` runs the operation experiment: the robot drives forward past a sign and the host stops it when the sign leaves the view. Each run is saved to `data/experiments/runs/<class>/runNN/` (with `--pilot`, to `data/experiments/pilot/<class>/runNN/`). The files, the meaning of each column, the stop rule and the keys are described at the top of the script.
+- `host/link_test.py N` measures the command round trip with the robot stopped, N commands without and N with the video stream, and estimates the offset and drift between the host and board clocks; it saves to `data/experiments/link_test/` and does not need the detector.
 
 ## Recorded data
 
-`data/experiments/<class>/` holds the 60 runs of the first version of the paper, 10 per sign. Each run has
+`data/experiments/runs/<class>/runNN/` holds the 60 runs of the revised protocol, 10 per sign, recorded with `host/live_test.py` and `models/yolov11n.pt` at the threshold 0.71. Each run has (as listed at the top of `host/live_test.py`)
 
-- `frames.csv`, one row per loop iteration, with stage timings and the detection of that frame
-- `meta.json`, the run summary and settings
-- `video.mp4`, the annotated frames
-
-These runs were recorded with an earlier version of `host/live_test.py` that used Portuguese field names. The current version writes the English names below.
-
-**`frames.csv`**
-
-| Recorded name | Current name | Description |
-|---|---|---|
-| `frame_id` | `frame_id` | Iteration number within the run |
-| `t_rel_s` | `t_rel_s` | Time since the start of the run (s) |
-| `t_captura_ms` | `t_capture_ms` | Interval since the previous iteration, that is, the loop period (ms) |
-| `t_inferencia_ms` | `t_inference_ms` | Detector inference time (ms) |
-| `t_decisao_ms` | `t_decision_ms` | Decision logic time (ms) |
-| `t_comando_ms` | `t_command_ms` | Command dispatch time, empty when no command was sent (ms) |
-| `classe_detectada` | `detected_class` | Class of the most confident detection, empty if none |
-| `confianca` | `confidence` | Confidence of that detection |
-| `bbox_w`, `bbox_h` | `bbox_w`, `bbox_h` | Width and height of the detection (px) |
-| `estado` | `state` | State of the run |
-| `comando_enviado` | `command_sent` | Command sent in this iteration, empty if none |
-
-**`meta.json`**
-
-| Recorded name | Current name |
+| File | Contents |
 |---|---|
-| `classe_esperada` | `expected_class` |
-| `comando_esperado` | `expected_command` |
-| `classe_detectada` | `detected_class` |
-| `confianca_decisao` | `decision_confidence` |
-| `comando_emitido` | `issued_command` |
-| `decisao_correta` | `correct_decision` |
-| `manobra_executada` | `maneuver_executed` |
-| `datahora` | `datetime` |
-| `duracao_corrida_s` | `run_duration_s` |
-| `modelo` | `model` |
-| `limiar_bbox_w` | `bbox_w_threshold` |
-| `duracao_acao_ms` | `action_duration_ms` |
-| `velocidade` | `speed` |
+| `frames/<stream index>.jpg` | Every processed frame as given to the model (flipped, JPEG quality 95) |
+| `frames_raw/<n>.jpg` | Every frame received during the run, as the ESP32 sent it (original JPEG bytes, not flipped); `n` is the order of arrival |
+| `received.csv` | Per received frame: `n`, stream index, arrival and ESP32 times |
+| `frames.csv` | Per processed frame: stream index, timing, most confident detection, state |
+| `detections.csv` | Every box with a confidence of at least 0.10 (`CONF_LOG`), so other thresholds can be applied offline |
+| `commands.csv` | Every command sent: round trip and ESP32 clock in the answer |
+| `video.mp4` | Annotated frames, for viewing only |
+| `meta.json` | Settings, model hash, clock offset and run summary |
 
-`run`, `n_frames`, `conf_min` and `flip` keep the same name.
+Timing columns:
 
-**Values**
+| Column | Interval |
+|---|---|
+| `frame_age_ms` | Capture on the ESP32 → frame fully received by the host (clock offset applied) |
+| `esp_queue_ms` | Capture → start of sending on the ESP32 (same clock, no offset) |
+| `host_wait_ms` | Frame received → start of its processing (frames are not queued: only the newest is processed) |
+| `loop_period_ms` | Start of the previous processed frame → start of this one |
+| decode, preprocess, inference, postprocess, decision, command, display | Each step separately (saving frames and video runs in a background thread; `t_save_ms` is only the hand-off) |
+| `capture_to_stop_ms` (`meta.json`) | Capture to stop command: capture of the frame that triggered the stop → ESP32 handling the stop command, both on the ESP32 clock; motor ramp-down and mechanics are not included |
 
-| Field | Recorded values | Current values |
-|---|---|---|
-| state | `PROCURANDO`, `APROXIMANDO`, `AGINDO` | `SEARCHING`, `APPROACHING`, `ACTING` |
-| command | `frente`, `tras`, `esq`, `dir`, `parar` | `forward`, `backward`, `left`, `right`, `stop` |
+The offset between the clocks is estimated before each run from round trips to `/cmd` (the sample with the smallest round trip) and logged for every command.
 
-`data/reference_signs/` holds the six reference images used to generate the synthetic dataset of the Hough baseline. `data/reference_video.mp4` is the reference video, recorded in another environment with a different camera, used for the inference cost comparison.
+`data/experiments/link_test/` holds the two round-trip tests of `host/link_test.py` used in the paper, with the robot stopped, before (16/12, 21:15) and after (22:06) the runs: `link_test_<date>_<time>.csv`, one row per command, and `.json`, the summary and the estimated clock offset and drift.
+
+`data/reference_signs/` holds the six reference images used to generate the synthetic dataset of the classical pipeline. `data/reference_video.mp4` is the reference video (source `ref01` of the external test images), recorded in another environment with a different camera and used for the inference cost comparison.

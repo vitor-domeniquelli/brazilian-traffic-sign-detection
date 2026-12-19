@@ -14,8 +14,7 @@ Every run records which rule stopped it. Lost frames do not count as misses:
 only frames that arrived and were processed do.
 
 Each run is saved to data/experiments/runs/<class>/runNN/ (pilot runs to
-data/experiments/pilot/<class>/runNN/). The 60 runs of the first version of the
-paper are in data/experiments/<class>/runNN/ and are not touched.
+data/experiments/pilot/<class>/runNN/).
   frames/<stream index>.jpg  every processed frame as given to the model (flipped, JPEG q95)
   frames_raw/<n>.jpg         every frame received during the run, as the ESP32 sent it
                              (original JPEG bytes, not flipped), n = order of arrival
